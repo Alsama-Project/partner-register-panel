@@ -77,6 +77,20 @@ export async function loadRegister({ interactive = false, maxAgeMs = 60000 } = {
   return rows;
 }
 
+// True when the user has to sign in or approve the app once (must happen from a click).
+export function needsSignIn(err) {
+  const code = String((err && (err.errorCode || err.message)) || err || "");
+  return err instanceof InteractionRequiredAuthError ||
+    /interaction_required|consent_required|login_required|popup_window_error|no_account/i.test(code);
+}
+
+// Call straight from a click handler, so the browser allows the sign-in window.
+export async function signIn() {
+  if (!pca) await getToken(false).catch(() => {});
+  await pca.acquireTokenPopup({ scopes: SCOPES });
+  cache = { at: 0, rows: null };
+}
+
 export async function lookup(addresses, opts = {}) {
   return resolve(addresses, await loadRegister(opts));
 }

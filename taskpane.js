@@ -81,6 +81,22 @@ async function refresh() {
     const k = results.filter(r => r.row).length;
     state.textContent = k ? `${k} of ${results.length} already known to Alsama.` : (results.length === 1 ? "This contact is new to Alsama." : "These contacts are new to Alsama.");
   } catch (e) {
+    let auth = null;
+    if (inOutlook) { try { auth = await import("./lookup.js"); } catch (x) { auth = null; } }
+    if (auth && auth.needsSignIn(e)) {
+      state.className = "state";
+      state.innerHTML = `Sign in once so the panel can read the Partner register.`;
+      out.innerHTML = `<div class="row"><button class="btn pri" id="signin">Sign in to the register</button></div>`;
+      $("signin").onclick = () => {
+        $("signin").disabled = true;
+        auth.signIn().then(() => refresh()).catch(err => {
+          state.className = "state err";
+          state.textContent = `Sign-in didn't finish (${err.errorCode || err.message || err}). Try again.`;
+          $("signin").disabled = false;
+        });
+      };
+      return;
+    }
     state.className = "state err";
     state.innerHTML = CONFIG.clientId.startsWith("PASTE")
       ? "Not set up yet: IT needs to add the app ID (see README)."
@@ -127,7 +143,7 @@ function start(officeReady) {
   $("open-register").href = CONFIG.registerUrl;
   if (inOutlook) {
     me = Office.context.mailbox.userProfile.emailAddress || "";
-    loadRows = async () => (await import("./lookup.js")).loadRegister({ interactive: true });
+    loadRows = async () => (await import("./lookup.js")).loadRegister({ interactive: false });
     item().addHandlerAsync(Office.EventType.RecipientsChanged, () => refresh());
   } else {
     $("demo").hidden = false;

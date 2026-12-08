@@ -1,4 +1,7 @@
 // Partner register Outlook panel: matching rules (no network, no sign-in).
+// The register has one row per person. Each row has the person's email(s),
+// their organisation (blank for individuals on personal addresses) and an
+// organisation key: the email domain, or the full address for individuals.
 import { CONFIG } from "./config.js";
 
 export function isExternal(address) {
@@ -18,41 +21,65 @@ export function keyFor(address) {
   return isPersonalDomain(domain) ? a : domain;
 }
 
-// A row matches if one of its addresses/domains equals the key,
-// or the key is a subdomain of a registered domain (mena.unicef.org -> unicef.org).
-export function findRow(key, rows) {
-  return rows.find(r => r.addresses.some(v =>
-    v === key || (!key.includes("@") && !v.includes("@") && key.endsWith("." + v))
-  )) || null;
+// The row for this exact person, if any.
+export function findPerson(address, rows) {
+  const a = (address || "").trim().toLowerCase();
+  return rows.find(r => r.emails.includes(a)) || null;
+}
+
+// Everyone at the same organisation (same domain, or a subdomain of it: mena.unicef.org -> unicef.org).
+export function peopleAt(key, rows) {
+  if (!key || key.includes("@")) return [];
+  return rows.filter(r => r.key && !r.key.includes("@") && (r.key === key || key.endsWith("." + r.key)));
 }
 
 export function search(query, rows) {
   const q = (query || "").trim().toLowerCase();
   if (q.length < 2) return [];
-  return rows.filter(r => r.title.toLowerCase().includes(q) || r.addresses.some(a => a.includes(q))).slice(0, 8);
+  return rows.filter(r =>
+    r.name.toLowerCase().includes(q) ||
+    (r.organisation || "").toLowerCase().includes(q) ||
+    r.emails.some(a => a.includes(q)) ||
+    (r.key || "").includes(q)
+  ).slice(0, 10);
 }
 
-// addresses -> [{ address, key, row }], one entry per distinct organisation or person.
+// addresses -> [{ address, key, person, colleagues, organisation }], one entry per external address.
+// person: the row for this exact address. colleagues: other people Alsama knows at the same organisation.
 export function resolve(addresses, rows) {
   const seen = new Map();
-  for (const a of addresses.filter(isExternal)) {
-    const key = keyFor(a);
-    if (!seen.has(key)) seen.set(key, { address: a.trim().toLowerCase(), key, row: findRow(key, rows) });
+  for (const raw of addresses.filter(isExternal)) {
+    const address = raw.trim().toLowerCase();
+    if (seen.has(address)) continue;
+    const key = keyFor(address);
+    const person = findPerson(address, rows);
+    const colleagues = peopleAt(key, rows).filter(r => r !== person);
+    const organisation = (person && person.organisation) || (colleagues[0] && colleagues[0].organisation) || "";
+    seen.set(address, { address, key, person, colleagues, organisation });
   }
   return [...seen.values()];
 }
 
+const firstName = lead => (lead && lead.name) ? lead.name.split(" ")[0] : "the lead";
+export const isKnown = r => !!(r.person || r.colleagues.length);
+
 // One line for the bar Outlook shows above the draft (max 150 characters).
 export function summary(results) {
-  const known = results.filter(r => r.row);
-  const fresh = results.filter(r => !r.row);
-  const who = r => (r.row.lead && r.row.lead.name) ? r.row.lead.name.split(" ")[0] : "the lead";
+  const known = results.filter(isKnown);
+  const fresh = results.filter(r => !isKnown(r));
+  const all = results.flatMap(r => [r.person, ...r.colleagues]).filter(Boolean);
+  const ask = all.find(p => /ask lead first/i.test(p.status));
   let s;
-  const ask = known.find(r => /ask lead first/i.test(r.row.status));
-  if (ask) s = `Ask ${who(ask)} first: ${ask.row.title} is marked "Ask lead first".`;
-  else if (known.length === 1 && !fresh.length) s = `Partner register: ${known[0].row.title} is already known to Alsama (${known[0].row.status || "in the register"}). ${who(known[0])} leads.`;
-  else if (known.length) s = `Partner register: ${known.length} of your ${results.length} recipients ${known.length === 1 ? "is" : "are"} already known to Alsama. Open the panel.`;
-  else if (fresh.length === 1) s = `Partner register: ${fresh[0].key} is new to Alsama. Add the BCC to log it.`;
+  if (ask) s = `Ask ${firstName(ask.lead)} first: ${ask.name}${ask.organisation ? " (" + ask.organisation + ")" : ""} is marked "Ask lead first".`;
+  else if (results.length === 1 && results[0].person) {
+    const p = results[0].person;
+    s = `Partner register: ${p.name} is already known to Alsama. ${firstName(p.lead)} is their contact.`;
+  } else if (results.length === 1 && results[0].colleagues.length) {
+    const r = results[0], n = r.colleagues.length;
+    const leads = [...new Set(r.colleagues.map(c => firstName(c.lead)))].slice(0, 2).join(" and ");
+    s = `Partner register: Alsama already knows ${n} ${n === 1 ? "person" : "people"} at ${r.organisation || r.key}. Ask ${leads}.`;
+  } else if (known.length) s = `Partner register: ${known.length} of your ${results.length} recipients ${known.length === 1 ? "is" : "are"} already known to Alsama, or their organisation is. Open the panel.`;
+  else if (fresh.length === 1) s = `Partner register: ${fresh[0].address} is new to Alsama. Add the BCC to log it.`;
   else s = `Partner register: ${fresh.length} recipients are new to Alsama. Add the BCC to log them.`;
   return s.length > 150 ? s.slice(0, 147) + "..." : s;
 }

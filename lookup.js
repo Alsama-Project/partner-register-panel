@@ -53,15 +53,17 @@ export async function loadRegister({ interactive = false, maxAgeMs = 60000 } = {
   if (cache.rows && Date.now() - cache.at < maxAgeMs) return cache.rows;
   const token = await getToken(interactive);
   const rows = [];
-  let next = `/sites/${CONFIG.graphSiteId}/lists/${CONFIG.listId}/items?$expand=fields($select=Title,DomainOrAddress,Status,Department,LastContact,LeadLookupId)&$top=999`;
+  let next = `/sites/${CONFIG.graphSiteId}/lists/${CONFIG.listId}/items?$expand=fields($select=Title,ContactEmail,Organisation,DomainOrAddress,Status,Department,LastContact,LeadLookupId)&$top=999`;
   while (next) {
     const page = await graph(next, token);
     for (const it of page.value || []) {
       const f = it.fields || {};
       rows.push({
         id: it.id,
-        title: f.Title || "",
-        addresses: (f.DomainOrAddress || "").toLowerCase().split(/[;,\s]+/).filter(Boolean),
+        name: f.Title || "",
+        emails: (f.ContactEmail || "").toLowerCase().split(/[;,\s]+/).filter(Boolean),
+        organisation: f.Organisation || "",
+        key: (f.DomainOrAddress || "").toLowerCase().trim(),
         status: f.Status || "",
         department: f.Department || "",
         lastContact: f.LastContact || "",

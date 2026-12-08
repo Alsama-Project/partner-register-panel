@@ -1,6 +1,6 @@
 // Partner register Outlook panel: the task pane.
 import { CONFIG } from "./config.js";
-import { resolve, search, isExternal } from "./match.js";
+import { resolve, search, isExternal, isKnown } from "./match.js";
 
 const $ = id => document.getElementById(id);
 const PILL = { "Active partner": "p-active", "In conversation": "p-conv", "Ask lead first": "p-ask", "To confirm": "p-new", "Not a partner": "p-no" };
@@ -38,31 +38,56 @@ function openUrl(url) {
 const logAddress = () => CONFIG.logAddress || me;
 
 // ---------- rendering ----------
-function knownCard(r) {
-  const row = r.row;
-  const lead = row.lead || {};
-  const isMe = lead.email && me && lead.email.toLowerCase() === me.toLowerCase();
-  const ask = /ask lead first/i.test(row.status);
-  const first = (lead.name || "the lead").split(" ")[0];
-  const chat = lead.email && !isMe
-    ? `<button class="btn ${ask ? "pri" : ""}" data-chat="${esc(lead.email)}">Message ${esc(first)} in Teams</button>` : "";
-  const note = ask ? `<p class="note"><b>Ask ${esc(first)} before you write.</b> This contact is marked "Ask lead first".</p>`
-    : isMe ? `<p class="note">You lead this relationship.</p>`
-    : `<p class="note">Already known to Alsama. Check with ${esc(first)} if you're not sure.</p>`;
+const leadFirst = lead => ((lead && lead.name) || "the lead").split(" ")[0];
+const isMine = lead => !!(lead && lead.email && me && lead.email.toLowerCase() === me.toLowerCase());
+const pill = status => status ? `<span class="pill ${PILL[status] || "p-no"}">${esc(status)}</span>` : "";
+const chatButton = (lead, primary) => lead && lead.email && !isMine(lead)
+  ? `<button class="btn ${primary ? "pri" : ""}" data-chat="${esc(lead.email)}">Message ${esc(leadFirst(lead))} in Teams</button>` : "";
+function peopleList(people) {
+  const shown = people.slice(0, 5);
+  const more = people.length - shown.length;
+  return `<ul class="people">${shown.map(p => `<li><span>${esc(p.name)}</span><small>${esc(p.lead ? p.lead.name : "No contact set")}${p.status ? " · " + esc(p.status) : ""}</small></li>`).join("")}${more > 0 ? `<li><small>and ${more} more in the register</small></li>` : ""}</ul>`;
+}
+
+// This exact person is in the register.
+function personCard(r) {
+  const p = r.person;
+  const lead = p.lead || {};
+  const ask = /ask lead first/i.test(p.status);
+  const note = ask ? `<p class="note"><b>Ask ${esc(leadFirst(lead))} before you write.</b> This contact is marked "Ask lead first".</p>`
+    : isMine(lead) ? `<p class="note">You are their Alsama contact.</p>`
+    : `<p class="note">Already known to Alsama. Check with ${esc(leadFirst(lead))} if you're not sure.</p>`;
+  const others = r.colleagues.length
+    ? `<p class="note">Alsama also knows ${r.colleagues.length} other${r.colleagues.length === 1 ? "" : "s"} at ${esc(p.organisation || r.key)}:</p>${peopleList(r.colleagues)}` : "";
   return `<article class="card ${ask ? "ask" : ""}">
-    <div class="top"><div><h2>${esc(row.title)}</h2><div class="addr">${esc(r.key)}</div></div>
-    ${row.status ? `<span class="pill ${PILL[row.status] || "p-no"}">${esc(row.status)}</span>` : ""}</div>
+    <div class="top"><div><h2>${esc(p.name)}</h2><div class="addr">${esc([p.organisation, r.address].filter(Boolean).join(" · "))}</div></div>${pill(p.status)}</div>
     <div class="lead"><span class="av" aria-hidden="true">${esc(initials(lead.name))}</span>
-      <div><b>${esc(lead.name || "Lead not set")}</b><small>${esc([row.department, row.lastContact && "last contact " + date(row.lastContact)].filter(Boolean).join(" · "))}</small></div></div>
-    ${note}
-    <div class="row">${chat}<button class="btn" data-open="1">Open in register</button></div>
+      <div><b>${esc(lead.name || "No contact set")}</b><small>${esc([p.department, p.lastContact && "last contact " + date(p.lastContact)].filter(Boolean).join(" · "))}</small></div></div>
+    ${note}${others}
+    <div class="row">${chatButton(lead, ask)}<button class="btn" data-open="1">Open in register</button></div>
   </article>`;
 }
+
+// New person, but Alsama already knows people at their organisation.
+function orgCard(r, logged) {
+  const leads = [...new Map(r.colleagues.filter(c => c.lead && c.lead.name).map(c => [c.lead.name, c.lead])).values()];
+  const names = leads.slice(0, 2).map(l => isMine(l) ? "you" : leadFirst(l));
+  const ask = r.colleagues.some(c => /ask lead first/i.test(c.status));
+  return `<article class="card ${ask ? "ask" : "org"}">
+    <div class="top"><div><h2>${esc(r.organisation || r.key)}</h2><div class="addr">${esc(r.address)}</div></div><span class="pill p-new">New person</span></div>
+    <p class="note">This person isn't in the register yet, but Alsama already knows ${r.colleagues.length} ${r.colleagues.length === 1 ? "person" : "people"} there:</p>
+    ${peopleList(r.colleagues)}
+    ${names.length ? `<p class="note">${names.includes("you") && names.length === 1 ? "You already know them." : `<b>Check with ${esc(names.join(" or "))} before you write.</b>`}</p>` : ""}
+    <div class="row">${chatButton(leads.find(l => !isMine(l)), true)}<button class="btn" data-bcc="1" ${logged ? "disabled" : ""}>${logged ? "BCC added" : "Add BCC to log it"}</button></div>
+  </article>`;
+}
+
+// Nobody at Alsama knows this person or their organisation.
 function newCard(r, logged) {
   return `<article class="card new">
-    <div class="top"><div><h2>New to Alsama</h2><div class="addr">${esc(r.key)}</div></div><span class="pill p-no">Not in register</span></div>
-    <p class="note">No one at Alsama has this contact in the register yet. You can go ahead.</p>
-    <p class="note">Add the BCC and it's logged with you as the lead when you send.</p>
+    <div class="top"><div><h2>New to Alsama</h2><div class="addr">${esc(r.address)}</div></div><span class="pill p-no">Not in register</span></div>
+    <p class="note">No one at Alsama has this ${r.key.includes("@") ? "person" : "person or organisation"} in the register yet. You can go ahead.</p>
+    <p class="note">Add the BCC and they're logged with you as their Alsama contact when you send.</p>
     <div class="row"><button class="btn pri" data-bcc="1" ${logged ? "disabled" : ""}>${logged ? "BCC added" : "Add BCC to log it"}</button></div>
   </article>`;
 }
@@ -77,9 +102,9 @@ async function refresh() {
     rows = await loadRows();
     const results = resolve(external, rows);
     const logged = await bccHas(logAddress());
-    out.innerHTML = results.map(r => r.row ? knownCard(r) : newCard(r, logged)).join("");
-    const k = results.filter(r => r.row).length;
-    state.textContent = k ? `${k} of ${results.length} already known to Alsama.` : (results.length === 1 ? "This contact is new to Alsama." : "These contacts are new to Alsama.");
+    out.innerHTML = results.map(r => r.person ? personCard(r) : r.colleagues.length ? orgCard(r, logged) : newCard(r, logged)).join("");
+    const k = results.filter(isKnown).length;
+    state.textContent = k ? `${k} of ${results.length} already known to Alsama, or their organisation is.` : (results.length === 1 ? "This contact is new to Alsama." : "These contacts are new to Alsama.");
   } catch (e) {
     let auth = null;
     if (inOutlook) { try { auth = await import("./lookup.js"); } catch (x) { auth = null; } }
@@ -124,17 +149,18 @@ $("q").addEventListener("input", async e => {
   if (q.trim().length < 2) { hits.innerHTML = ""; return; }
   try { if (!rows.length) rows = await loadRows(); } catch (err) { hits.innerHTML = `<li>Couldn't read the register.</li>`; return; }
   const found = search(q, rows);
-  hits.innerHTML = found.length ? found.map(r => `<li><div><b>${esc(r.title)}</b><small>${esc(r.lead ? r.lead.name : "")}${r.department ? " · " + esc(r.department) : ""}</small></div>${r.status ? `<span class="pill ${PILL[r.status] || "p-no"}">${esc(r.status)}</span>` : ""}</li>`).join("")
+  hits.innerHTML = found.length ? found.map(r => `<li><div><b>${esc(r.name)}</b><small>${esc([r.organisation, r.lead ? "contact: " + r.lead.name : "", r.department].filter(Boolean).join(" · "))}</small></div>${pill(r.status)}</li>`).join("")
     : `<li><small>Not in the register. Nobody at Alsama has logged “${esc(q.trim())}” yet.</small></li>`;
 });
 
 // ---------- start ----------
 const DEMO = {
-  recipients: ["j.mansour@cedarline.org", "s.adams@brightpath.org"],
+  recipients: ["j.mansour@cedarline.org", "r.haddad@cedarline.org", "s.adams@brightpath.org"],
   bcc: [],
   rows: [
-    { title: "Cedarline Foundation", addresses: ["cedarline.org"], status: "Active partner", department: "G12", lastContact: "2026-11-03", lead: { name: "Lina Haddad", email: "lina@example.org" } },
-    { title: "Northgate University", addresses: ["northgate.edu"], status: "Ask lead first", department: "Development", lastContact: "2026-10-12", lead: { name: "Sam Okoye", email: "sam@example.org" } }
+    { name: "Jana Mansour", emails: ["j.mansour@cedarline.org"], organisation: "Cedarline Foundation", key: "cedarline.org", status: "Active partner", department: "G12++", lastContact: "2026-11-03", lead: { name: "Lina Haddad", email: "lina@example.org" } },
+    { name: "Omar Saleh", emails: ["o.saleh@cedarline.org"], organisation: "Cedarline Foundation", key: "cedarline.org", status: "In conversation", department: "Growth", lastContact: "2026-10-20", lead: { name: "Sam Okoye", email: "sam@example.org" } },
+    { name: "Northgate admissions", emails: ["admissions@northgate.edu"], organisation: "Northgate University", key: "northgate.edu", status: "Ask lead first", department: "Development", lastContact: "2026-10-12", lead: { name: "Sam Okoye", email: "sam@example.org" } }
   ]
 };
 

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partner register</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+:root{
+  --ink:#1b1b1f;--mut:#5f6368;--line:#e3e3e8;--bg:#ffffff;--soft:#f6f6f8;
+  --acc:#5b5fc7;--accs:#eef0fb;--navy:#1C2B3A;--berry:#B2375C;
+  --blue:#dbe8fb;--blue-t:#1d4f91;--mint:#dff3e6;--mint-t:#1e6b3a;--gold:#fdf1c7;--gold-t:#7a5a00;
+  --lav:#ece6fa;--lav-t:#5a3fa0;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+header img{width:24px;height:24px}
+header h1{font-size:15px;margin:0;flex:1}
+a.lk,button.lk{color:var(--acc);background:none;border:0;font:600 13px inherit;font-family:inherit;padding:6px 2px;cursor:pointer;text-decoration:none}
+a.lk:focus-visible,button.lk:focus-visible,button.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:12px 16px 20px}
+.state{color:var(--mut);font-size:13px;margin:4px 0 12px}
+.state.err{color:#a4262c}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 12px 10px;margin:0 0 10px;background:var(--bg)}
+.card.ask{border-color:#e6c34a;background:#fffbea}
+.card.new{background:var(--soft)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card h2{font-size:15px;margin:0;word-break:break-word}
+.card .addr{color:var(--mut);font-size:12px;word-break:break-all;margin-top:2px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-active{background:var(--blue);color:var(--blue-t)}
+.p-conv{background:var(--mint);color:var(--mint-t)}
+.p-ask{background:var(--gold);color:var(--gold-t)}
+.p-new{background:var(--lav);color:var(--lav-t)}
+.p-no{background:#fff;color:var(--mut);border:1px solid var(--line)}
+.lead{display:flex;gap:10px;align-items:center;margin:10px 0 6px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.lead small{display:block;color:var(--mut);font-size:12px}
+.note{font-size:13px;margin:8px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button.btn{font:600 13px inherit;font-family:inherit;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;min-height:34px;cursor:pointer}
+button.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.btn:disabled{opacity:.6;cursor:default}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 0 8px}
+.search{width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.hits{list-style:none;padding:0;margin:8px 0 0}
+.hits li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hits b{display:block;font-size:13px}
+.hits small{color:var(--mut);font-size:12px}
+footer{color:var(--mut);font-size:12px;padding:0 16px 16px}
+.demo{background:var(--gold);color:var(--gold-t);font-size:12px;padding:6px 16px}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>Preview with sample data. In Outlook this reads the live register.</div>
+<header>
+  <img src="assets/icon-32.png" alt="">
+  <h1>Partner register</h1>
+  <a class="lk" id="open-register" href="#" target="_blank" rel="noopener">Open register</a>
+</header>
+<main>
+  <p class="state" id="state" role="status" aria-live="polite">Checking your recipients…</p>
+  <section id="results" aria-label="Your recipients"></section>
+  <h3>Look up any organisation</h3>
+  <label for="q" class="state" style="display:block;margin:0 0 6px">Name or email domain</label>
+  <input id="q" class="search" type="search" autocomplete="off" placeholder="e.g. unicef or unicef.org">
+  <ul class="hits" id="hits" aria-live="polite"></ul>
+</main>
+<footer>Reads the Partner register in the Partners demo channel. Nothing you write in this email is shared.</footer>
+<script type="module" src="taskpane.js"></script>
+</body>
+</html>

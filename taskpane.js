@@ -12,6 +12,7 @@ let inOutlook = false;
 let me = "";
 let rows = [];
 let loadRows = async () => rows;
+let rowsFor = async () => rows;
 
 // ---------- Outlook helpers ----------
 const item = () => Office.context.mailbox.item;
@@ -117,8 +118,8 @@ async function refresh() {
     const external = addrs.filter(isExternal);
     if (!external.length) { state.textContent = "Add someone from outside Alsama and they'll show up here."; out.innerHTML = ""; return; }
     state.textContent = "Checking the register…";
-    rows = await loadRows();
-    const results = resolve(external, rows);
+    const results = resolve(external, await rowsFor(external));
+    if (!rows.length) loadRows().then(all => { rows = all; }).catch(() => {});
     const logged = await bccHas(logAddress());
     out.innerHTML = results.map(r => r.person ? personCard(r) : r.colleagues.length ? orgCard(r, logged) : newCard(r, logged)).join("");
     const k = results.filter(isKnown).length;
@@ -188,11 +189,13 @@ function start(officeReady) {
   if (inOutlook) {
     me = Office.context.mailbox.userProfile.emailAddress || "";
     loadRows = async () => (await import("./lookup.js")).loadRegister({ interactive: false });
+    rowsFor = async addrs => (await import("./lookup.js")).rowsFor(addrs, { interactive: false });
     item().addHandlerAsync(Office.EventType.RecipientsChanged, () => refresh());
   } else {
     $("demo").hidden = false;
     me = "you@alsamaproject.com";
     loadRows = async () => DEMO.rows;
+    rowsFor = async () => DEMO.rows;
   }
   refresh();
 }

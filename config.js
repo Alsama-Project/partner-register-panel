@@ -12,6 +12,8 @@ export const CONFIG = {
 
   // Anything at this domain is internal and ignored.
   internalDomain: "alsamaproject.com",
+  // Shared accounts, not people: shown as "no named contact", with no "Ask" or "Message in Teams".
+  sharedAccounts: ["admin@alsamaproject.com"],
 
   // Address the "Add to BCC" button adds so the BCC flow logs the email.
   // Empty = the sender's own address (how the demo flow works today).

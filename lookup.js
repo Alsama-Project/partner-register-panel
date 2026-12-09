@@ -44,6 +44,7 @@ async function leadFor(lookupId, token) {
   try {
     const u = await graph(`/sites/${CONFIG.graphSiteId}/lists/${encodeURIComponent("User Information List")}/items/${lookupId}?$expand=fields($select=Title,EMail)`, token);
     lead = { name: (u.fields && u.fields.Title) || "", email: (u.fields && u.fields.EMail) || "" };
+    if ((CONFIG.sharedAccounts || []).includes(lead.email.toLowerCase())) lead = null;
   } catch (e) { lead = null; }
   leadCache.set(lookupId, lead);
   return lead;

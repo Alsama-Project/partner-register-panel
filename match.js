@@ -78,7 +78,7 @@ export function summary(results, me) {
       ? `Partner register: you're already Alsama's contact for ${p.name}.`
       : (p.lead && p.lead.name)
         ? `Partner register: ${p.name} is already known to Alsama. ${firstName(p.lead)} is their contact.`
-        : `Partner register: ${p.name} is already known to Alsama, but has no current Alsama contact.`;
+        : `Partner register: ${p.name} is already known to Alsama, but has no named Alsama contact.`;
   } else if (results.length === 1 && results[0].colleagues.length) {
     const r = results[0], n = r.colleagues.length, org = r.organisation || r.key;
     const others = [...new Set(r.colleagues.filter(c => c.lead && c.lead.name && !isMe(c.lead, me)).map(c => firstName(c.lead)))].slice(0, 2);

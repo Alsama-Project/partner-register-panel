@@ -50,11 +50,11 @@ function personDetails(p) {
   const facts = [
     p.emails && p.emails.length ? `<div class="pd-row"><span>Email</span><b>${esc(p.emails.join(", "))}</b></div>` : "",
     p.organisation ? `<div class="pd-row"><span>Organisation</span><b>${esc(p.organisation)}</b></div>` : "",
-    `<div class="pd-row"><span>Alsama contact</span><b>${esc(lead.name || "No contact set")}${p.department ? " · " + esc(p.department) : ""}</b></div>`,
+    `<div class="pd-row"><span>Alsama contact</span><b>${esc(lead.name || "No named contact")}${p.department ? " · " + esc(p.department) : ""}</b></div>`,
     p.lastContact ? `<div class="pd-row"><span>Last contact</span><b>${esc(date(p.lastContact))}</b></div>` : ""
   ].join("");
   return `<details class="pd">
-    <summary><span class="pd-main"><span class="pd-name">${esc(p.name || (p.emails && p.emails[0]) || "Unnamed")}</span><small>${esc(isMine(lead) ? "You" : (lead.name || "No contact set"))}</small></span>${pill(p.status)}</summary>
+    <summary><span class="pd-main"><span class="pd-name">${esc(p.name || (p.emails && p.emails[0]) || "Unnamed")}</span><small>${esc(isMine(lead) ? "You" : (lead.name || "No named contact"))}</small></span>${pill(p.status)}</summary>
     <div class="pd-body">${facts}
       <div class="row">${chatButton(lead, /ask lead first/i.test(p.status))}<button class="btn" data-open="1">Open in register</button></div>
     </div>
@@ -75,13 +75,13 @@ function personCard(r) {
   const note = ask ? `<p class="note"><b>Ask ${esc(leadFirst(lead))} before you write.</b> This contact is marked "Ask lead first".</p>`
     : isMine(lead) ? `<p class="note">You are their Alsama contact.</p>`
     : lead.name ? `<p class="note">Already known to Alsama. Check with ${esc(leadFirst(lead))} if you're not sure.</p>`
-    : `<p class="note">Already known to Alsama, but there's no current Alsama contact.</p>`;
+    : `<p class="note">Already known to Alsama, but there's no named Alsama contact.</p>`;
   const others = r.colleagues.length
     ? `<p class="note">Alsama also knows ${r.colleagues.length} other${r.colleagues.length === 1 ? "" : "s"} at ${esc(p.organisation || r.key)}:</p>${peopleList(r.colleagues)}` : "";
   return `<article class="card ${ask ? "ask" : ""}">
     <div class="top"><div><h2>${esc(p.name)}</h2><div class="addr">${esc([p.organisation, r.address].filter(Boolean).join(" · "))}</div></div>${pill(p.status)}</div>
     <div class="lead"><span class="av" aria-hidden="true">${esc(initials(lead.name))}</span>
-      <div><b>${esc(lead.name || "No contact set")}</b><small>${esc([p.department, p.lastContact && "last contact " + date(p.lastContact)].filter(Boolean).join(" · "))}</small></div></div>
+      <div><b>${esc(lead.name || "No named contact")}</b><small>${esc([p.department, p.lastContact && "last contact " + date(p.lastContact)].filter(Boolean).join(" · "))}</small></div></div>
     ${note}${others}
     <div class="row">${chatButton(lead, ask)}<button class="btn" data-open="1">Open in register</button></div>
   </article>`;

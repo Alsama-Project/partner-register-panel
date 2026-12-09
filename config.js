@@ -23,7 +23,16 @@ export const CONFIG = {
   personalDomains: [
     "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
     "yahoo.com", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me", "protonmail.com",
-    "gmx.com", "gmx.de", "orange.fr", "free.fr", "wanadoo.fr", "laposte.net", "m4x.org"
+    "gmx.com", "gmx.de", "orange.fr", "free.fr", "wanadoo.fr", "laposte.net", "m4x.org",
+    // Internet providers, other webmail and alumni forwarding addresses (added with the Salesforce import)
+    "btinternet.com", "btinternent.com", "btopenworld.com", "btconnect.com", "talk21.com", "blueyonder.co.uk", "virgin.net", "talktalk.net",
+    "sky.com", "sky.uk", "tiscali.co.uk", "tiscali.it", "lineone.net", "freeuk.com", "zen.co.uk", "madasafish.com",
+    "globalnet.co.uk", "tinyonline.co.uk", "aol.co.uk", "ymail.com", "t-online.de", "web.de", "email.de", "freenet.de",
+    "posteo.de", "posteo.net", "skynet.be", "pt.lu", "kpnmail.nl", "zeelandnet.nl", "club-internet.fr", "libero.it",
+    "eircom.net", "mail.ru", "list.ru", "email.cz", "zahav.net.il", "163.com", "comcast.net", "cox.net",
+    "sbcglobal.net", "sbcglobal.ne", "optonline.net", "rcn.com", "lightlink.com", "sympatico.ca", "tpg.com.au", "email.com",
+    "ownmail.net", "fastmail.fm", "tutanota.com", "cwgsy.net", "myphone.coop", "phonecoop.coop", "redshift.com", "scs-net.org",
+    "cantab.net", "cantab.ac.uk", "doctors.org.uk", "alum.mit.edu", "alumni.stanford.edu", "mba1997.hbs.edu", "mba2013.hbs.edu", "lgflmail.net"
   ],
   personalPrefixes: ["hotmail.", "outlook.", "yahoo.", "live.", "gmx."]
 };

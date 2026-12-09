@@ -38,7 +38,7 @@ function openUrl(url) {
 const logAddress = () => CONFIG.logAddress || me;
 
 // ---------- rendering ----------
-const leadFirst = lead => ((lead && lead.name) || "the lead").split(" ")[0];
+const leadFirst = lead => (lead && lead.name) ? lead.name.split(" ")[0] : "the lead";
 const isMine = lead => !!(lead && lead.email && me && lead.email.toLowerCase() === me.toLowerCase());
 const pill = status => status ? `<span class="pill ${PILL[status] || "p-no"}">${esc(status)}</span>` : "";
 const chatButton = (lead, primary) => lead && lead.email && !isMine(lead)
@@ -73,7 +73,8 @@ function personCard(r) {
   const ask = /ask lead first/i.test(p.status);
   const note = ask ? `<p class="note"><b>Ask ${esc(leadFirst(lead))} before you write.</b> This contact is marked "Ask lead first".</p>`
     : isMine(lead) ? `<p class="note">You are their Alsama contact.</p>`
-    : `<p class="note">Already known to Alsama. Check with ${esc(leadFirst(lead))} if you're not sure.</p>`;
+    : lead.name ? `<p class="note">Already known to Alsama. Check with ${esc(leadFirst(lead))} if you're not sure.</p>`
+    : `<p class="note">Already known to Alsama, but there's no current Alsama contact.</p>`;
   const others = r.colleagues.length
     ? `<p class="note">Alsama also knows ${r.colleagues.length} other${r.colleagues.length === 1 ? "" : "s"} at ${esc(p.organisation || r.key)}:</p>${peopleList(r.colleagues)}` : "";
   return `<article class="card ${ask ? "ask" : ""}">

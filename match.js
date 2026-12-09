@@ -76,13 +76,17 @@ export function summary(results, me) {
     const p = results[0].person;
     s = isMe(p.lead, me)
       ? `Partner register: you're already Alsama's contact for ${p.name}.`
-      : `Partner register: ${p.name} is already known to Alsama. ${firstName(p.lead)} is their contact.`;
+      : (p.lead && p.lead.name)
+        ? `Partner register: ${p.name} is already known to Alsama. ${firstName(p.lead)} is their contact.`
+        : `Partner register: ${p.name} is already known to Alsama, but has no current Alsama contact.`;
   } else if (results.length === 1 && results[0].colleagues.length) {
     const r = results[0], n = r.colleagues.length, org = r.organisation || r.key;
-    const others = [...new Set(r.colleagues.filter(c => !isMe(c.lead, me)).map(c => firstName(c.lead)))].slice(0, 2);
+    const others = [...new Set(r.colleagues.filter(c => c.lead && c.lead.name && !isMe(c.lead, me)).map(c => firstName(c.lead)))].slice(0, 2);
     s = others.length
       ? `Partner register: Alsama already knows ${n} ${n === 1 ? "person" : "people"} at ${org}. Ask ${others.join(" and ")}.`
-      : `Partner register: you already know ${n} ${n === 1 ? "person" : "people"} at ${org}.`;
+      : r.colleagues.every(c => isMe(c.lead, me))
+        ? `Partner register: you already know ${n} ${n === 1 ? "person" : "people"} at ${org}.`
+        : `Partner register: Alsama already knows ${n} ${n === 1 ? "person" : "people"} at ${org}.`;
   } else if (known.length) s = `Partner register: ${known.length} of your ${results.length} recipients ${known.length === 1 ? "is" : "are"} already known to Alsama, or their organisation is. Open the panel.`;
   else if (fresh.length === 1) s = `Partner register: ${fresh[0].address} is new to Alsama. Add the BCC to log it.`;
   else s = `Partner register: ${fresh.length} recipients are new to Alsama. Add the BCC to log them.`;

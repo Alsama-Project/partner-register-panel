@@ -8,6 +8,12 @@ var PR_INTERNAL = "@alsamaproject.com";
 var BAR_ID = "partnerRegister";
 var PR_DEBUG_USER = "madec.lebaccon@alsamaproject.com";
 
+// Temporary test trace: tells the Outlook page what step was reached. Outlook ignores these messages.
+function prTrace(step) {
+  try { window.parent.postMessage(JSON.stringify({ partnerRegisterTrace: step, at: new Date().toISOString() }), "*"); } catch (e) {}
+}
+prTrace("script loaded v3");
+
 function prWaitForLookup(ms) {
   return new Promise(function (resolve) {
     if (typeof self !== "undefined" && self.PR) return resolve(self.PR);
@@ -46,7 +52,7 @@ function prShow(item, text) {
         actions: [{ actionType: Office.MailboxEnums.ActionType.ShowTaskPane, actionText: "Open panel", commandId: "msgComposeOpenPaneButton", contextData: "{}" }]
       }, function (r) { if (r.status === "succeeded") resolve("ok"); else withoutButton(r.error && r.error.message); });
     } catch (e) { withoutButton(e.message); }
-  });
+  }).then(function (how) { prTrace("bar: " + how); return how; });
 }
 
 function prIsDebugUser() {
@@ -54,6 +60,7 @@ function prIsDebugUser() {
 }
 
 function onRecipientsChanged(event) {
+  prTrace("event received");
   var finished = false;
   var finish = function () { if (finished) return; finished = true; try { event.completed(); } catch (e) {} };
   var item = Office.context.mailbox.item;
@@ -70,10 +77,11 @@ function onRecipientsChanged(event) {
         .then(function (results) { return { text: PR.summary(results) }; })
         .catch(function (e) { return { error: "register not read: " + ((e && (e.errorCode || e.message)) || e) }; });
     }), 8000, { error: "register took too long" }).then(function (res) {
+      prTrace("lookup: " + JSON.stringify(res));
       if (res && res.text) return prShow(item, res.text);
       if (prIsDebugUser()) return prShow(item, "Partner register test (only you see this): " + (res && res.error));
     }).then(finish, finish);
-  }).catch(finish);
+  }).catch(function (e) { prTrace("error: " + (e && e.message)); finish(); });
 }
 
 Office.actions.associate("onRecipientsChanged", onRecipientsChanged);

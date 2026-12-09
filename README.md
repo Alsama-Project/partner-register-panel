@@ -8,7 +8,7 @@ When someone at Alsama writes to an address outside Alsama, a bar appears above 
 
 **Open panel** shows the lead, department, status and last contact, a button to message the lead in Teams, a button to add the logging BCC, and a search box for any organisation.
 
-It reads the **Partner register** list in the Partners demo channel with the user's own Microsoft 365 sign-in. It reads only the To and CC addresses of the draft. It never reads the email text and never writes to the register.
+It reads the **Partner register** list in the Alsama Outreach channel (Alsama Project team site) with the user's own Microsoft 365 sign-in. It reads only the To and CC addresses of the draft. It never reads the email text and never writes to the register.
 
 ## Files
 
@@ -49,7 +49,7 @@ Only an admin deployment makes the bar appear on its own for everyone. One perso
 ## Settings in `config.js`
 
 - `logAddress`: the address the **Add BCC** button adds. Empty = the sender's own address (how the demo BCC flow works). Set it to `partners@alsamaproject.com` once that shared mailbox exists and the BCC flow watches it.
-- `listId`, `graphSiteId`, `registerUrl`: change these if the register moves out of the Partners demo channel.
+- `listId`, `graphSiteId`, `registerUrl`: change these if the register moves out of the Alsama Project team site.
 
 ## Where it works
 

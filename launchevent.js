@@ -12,7 +12,7 @@ var PR_DEBUG_USER = "madec.lebaccon@alsamaproject.com";
 function prTrace(step) {
   try { window.parent.postMessage(JSON.stringify({ partnerRegisterTrace: step, at: new Date().toISOString() }), "*"); } catch (e) {}
 }
-prTrace("script loaded v3");
+prTrace("script loaded v4");
 
 function prWaitForLookup(ms) {
   return new Promise(function (resolve) {
@@ -84,4 +84,10 @@ function onRecipientsChanged(event) {
   }).catch(function (e) { prTrace("error: " + (e && e.message)); finish(); });
 }
 
-Office.actions.associate("onRecipientsChanged", onRecipientsChanged);
+try {
+  Office.actions.associate("onRecipientsChanged", onRecipientsChanged);
+  prTrace("associated");
+} catch (e) { prTrace("associate failed: " + (e && e.message)); }
+try {
+  Office.onReady(function (info) { prTrace("office ready: " + (info && info.host) + " / " + (info && info.platform)); });
+} catch (e) { prTrace("onReady failed: " + (e && e.message)); }

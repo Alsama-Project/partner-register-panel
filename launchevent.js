@@ -2,11 +2,11 @@
 // Shows a one-line bar above the draft saying who at Alsama already knows the recipients
 // (or that they're new). No general reminder: if the register can't be read, no bar is shown.
 // If Outlook refuses the bar with an "Open panel" button here, the same text is shown without the button.
-// Temporary: for the account in PR_DEBUG_USER only, a failure is shown in the bar so it can be fixed.
+// Temporary: for the accounts in PR_DEBUG_USERS only, a failure is shown in the bar so it can be fixed.
 
 var PR_INTERNAL = "@alsamaproject.com";
 var BAR_ID = "partnerRegister";
-var PR_DEBUG_USER = "madec.lebaccon@alsamaproject.com";
+var PR_DEBUG_USERS = ["madec.lebaccon@alsamaproject.com", "penelope.gelman@alsamaproject.com"];
 
 
 function prWaitForLookup(ms) {
@@ -55,7 +55,7 @@ function prMe() {
 }
 
 function prIsDebugUser() {
-  return prMe() === PR_DEBUG_USER;
+  return PR_DEBUG_USERS.indexOf(prMe()) !== -1;
 }
 
 function onRecipientsChanged(event) {
@@ -76,7 +76,7 @@ function onRecipientsChanged(event) {
         .catch(function (e) { return { error: "register not read: " + ((e && (e.errorCode || e.message)) || e) }; });
     }), 8000, { error: "register took too long" }).then(function (res) {
       if (res && res.text) return prShow(item, res.text);
-      if (prIsDebugUser()) return prShow(item, "Partner register test (only you see this): " + (res && res.error));
+      if (prIsDebugUser()) return prShow(item, "Partner register test (only you and Madec see this): " + (res && res.error));
     }).then(finish, finish);
   }).catch(finish);
 }

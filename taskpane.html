@@ -26,10 +26,20 @@ main{padding:12px 16px 20px}
 .card.ask{border-color:#e6c34a;background:#fffbea}
 .card.new{background:var(--soft)}
 .card.org{border-color:#c9c2ef;background:#faf9ff}
-.people{list-style:none;padding:0;margin:4px 0 6px}
-.people li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
-.people li:last-child{border-bottom:0}
-.people small{color:var(--mut);font-size:12px;text-align:right}
+.people{margin:4px 0 6px}
+.pd{border-bottom:1px solid var(--line)}
+.pd:last-child{border-bottom:0}
+.pd summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 0;cursor:pointer;font-size:13px}
+.pd summary::-webkit-details-marker{display:none}
+.pd summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);flex:none;margin-right:2px;transition:transform .15s}
+.pd[open] summary::before{transform:rotate(45deg)}
+.pd summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pd-name{font-weight:600;flex:1;min-width:0;word-break:break-word}
+.pd summary small{color:var(--mut);font-size:12px;text-align:right}
+.pd-body{padding:0 0 10px 16px}
+.pd-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0}
+.pd-row span{color:var(--mut);flex:none}
+.pd-row b{font-weight:500;text-align:right;word-break:break-word}
 .card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .card h2{font-size:15px;margin:0;word-break:break-word}
 .card .addr{color:var(--mut);font-size:12px;word-break:break-all;margin-top:2px}
@@ -50,7 +60,7 @@ button.btn:disabled{opacity:.6;cursor:default}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 0 8px}
 .search{width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .hits{list-style:none;padding:0;margin:8px 0 0}
-.hits li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hits li{padding:0;border-bottom:0}
 .hits b{display:block;font-size:13px}
 .hits small{color:var(--mut);font-size:12px}
 footer{color:var(--mut);font-size:12px;padding:0 16px 16px}

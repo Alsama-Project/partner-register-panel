@@ -43,10 +43,27 @@ const isMine = lead => !!(lead && lead.email && me && lead.email.toLowerCase() =
 const pill = status => status ? `<span class="pill ${PILL[status] || "p-no"}">${esc(status)}</span>` : "";
 const chatButton = (lead, primary) => lead && lead.email && !isMine(lead)
   ? `<button class="btn ${primary ? "pri" : ""}" data-chat="${esc(lead.email)}">Message ${esc(leadFirst(lead))} in Teams</button>` : "";
+// One person, closed by default. Click the name to see their details and contact buttons.
+function personDetails(p) {
+  const lead = p.lead || {};
+  const facts = [
+    p.emails && p.emails.length ? `<div class="pd-row"><span>Email</span><b>${esc(p.emails.join(", "))}</b></div>` : "",
+    p.organisation ? `<div class="pd-row"><span>Organisation</span><b>${esc(p.organisation)}</b></div>` : "",
+    `<div class="pd-row"><span>Alsama contact</span><b>${esc(lead.name || "No contact set")}${p.department ? " · " + esc(p.department) : ""}</b></div>`,
+    p.lastContact ? `<div class="pd-row"><span>Last contact</span><b>${esc(date(p.lastContact))}</b></div>` : ""
+  ].join("");
+  return `<details class="pd">
+    <summary><span class="pd-name">${esc(p.name || (p.emails && p.emails[0]) || "Unnamed")}</span><small>${esc(lead.name || "No contact set")}</small>${pill(p.status)}</summary>
+    <div class="pd-body">${facts}
+      <div class="row">${chatButton(lead, /ask lead first/i.test(p.status))}<button class="btn" data-open="1">Open in register</button></div>
+    </div>
+  </details>`;
+}
+
 function peopleList(people) {
-  const shown = people.slice(0, 5);
+  const shown = people.slice(0, 8);
   const more = people.length - shown.length;
-  return `<ul class="people">${shown.map(p => `<li><span>${esc(p.name)}</span><small>${esc(p.lead ? p.lead.name : "No contact set")}${p.status ? " · " + esc(p.status) : ""}</small></li>`).join("")}${more > 0 ? `<li><small>and ${more} more in the register</small></li>` : ""}</ul>`;
+  return `<div class="people">${shown.map(personDetails).join("")}${more > 0 ? `<p class="note"><button class="lk" data-open="1">and ${more} more in the register</button></p>` : ""}</div>`;
 }
 
 // This exact person is in the register.
@@ -149,7 +166,7 @@ $("q").addEventListener("input", async e => {
   if (q.trim().length < 2) { hits.innerHTML = ""; return; }
   try { if (!rows.length) rows = await loadRows(); } catch (err) { hits.innerHTML = `<li>Couldn't read the register.</li>`; return; }
   const found = search(q, rows);
-  hits.innerHTML = found.length ? found.map(r => `<li><div><b>${esc(r.name)}</b><small>${esc([r.organisation, r.lead ? "contact: " + r.lead.name : "", r.department].filter(Boolean).join(" · "))}</small></div>${pill(r.status)}</li>`).join("")
+  hits.innerHTML = found.length ? found.map(r => `<li>${personDetails(r)}</li>`).join("")
     : `<li><small>Not in the register. Nobody at Alsama has logged “${esc(q.trim())}” yet.</small></li>`;
 });
 

@@ -8,11 +8,6 @@ var PR_INTERNAL = "@alsamaproject.com";
 var BAR_ID = "partnerRegister";
 var PR_DEBUG_USER = "madec.lebaccon@alsamaproject.com";
 
-// Temporary test trace: tells the Outlook page what step was reached. Outlook ignores these messages.
-function prTrace(step) {
-  try { window.parent.postMessage(JSON.stringify({ partnerRegisterTrace: step, at: new Date().toISOString() }), "*"); } catch (e) {}
-}
-prTrace("script loaded v4");
 
 function prWaitForLookup(ms) {
   return new Promise(function (resolve) {
@@ -52,15 +47,18 @@ function prShow(item, text) {
         actions: [{ actionType: Office.MailboxEnums.ActionType.ShowTaskPane, actionText: "Open panel", commandId: "msgComposeOpenPaneButton", contextData: "{}" }]
       }, function (r) { if (r.status === "succeeded") resolve("ok"); else withoutButton(r.error && r.error.message); });
     } catch (e) { withoutButton(e.message); }
-  }).then(function (how) { prTrace("bar: " + how); return how; });
+  });
+}
+
+function prMe() {
+  try { return Office.context.mailbox.userProfile.emailAddress.toLowerCase(); } catch (e) { return ""; }
 }
 
 function prIsDebugUser() {
-  try { return Office.context.mailbox.userProfile.emailAddress.toLowerCase() === PR_DEBUG_USER; } catch (e) { return false; }
+  return prMe() === PR_DEBUG_USER;
 }
 
 function onRecipientsChanged(event) {
-  prTrace("event received");
   var finished = false;
   var finish = function () { if (finished) return; finished = true; try { event.completed(); } catch (e) {} };
   var item = Office.context.mailbox.item;
@@ -74,20 +72,15 @@ function onRecipientsChanged(event) {
     return prWithin(prWaitForLookup(4000).then(function (PR) {
       if (!PR) return { error: "lookup code did not load" };
       return PR.lookup(external, { interactive: false })
-        .then(function (results) { return { text: PR.summary(results) }; })
+        .then(function (results) { return { text: PR.summary(results, prMe()) }; })
         .catch(function (e) { return { error: "register not read: " + ((e && (e.errorCode || e.message)) || e) }; });
     }), 8000, { error: "register took too long" }).then(function (res) {
-      prTrace("lookup: " + JSON.stringify(res));
       if (res && res.text) return prShow(item, res.text);
       if (prIsDebugUser()) return prShow(item, "Partner register test (only you see this): " + (res && res.error));
     }).then(finish, finish);
-  }).catch(function (e) { prTrace("error: " + (e && e.message)); finish(); });
+  }).catch(finish);
 }
 
-try {
-  Office.actions.associate("onRecipientsChanged", onRecipientsChanged);
-  prTrace("associated");
-} catch (e) { prTrace("associate failed: " + (e && e.message)); }
-try {
-  Office.onReady(function (info) { prTrace("office ready: " + (info && info.host) + " / " + (info && info.platform)); });
-} catch (e) { prTrace("onReady failed: " + (e && e.message)); }
+// Outlook on the web only hands the event to the add-in once Office.onReady has been called.
+Office.onReady(function () {});
+Office.actions.associate("onRecipientsChanged", onRecipientsChanged);

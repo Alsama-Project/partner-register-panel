@@ -53,7 +53,7 @@ function personDetails(p) {
     p.lastContact ? `<div class="pd-row"><span>Last contact</span><b>${esc(date(p.lastContact))}</b></div>` : ""
   ].join("");
   return `<details class="pd">
-    <summary><span class="pd-name">${esc(p.name || (p.emails && p.emails[0]) || "Unnamed")}</span><small>${esc(lead.name || "No contact set")}</small>${pill(p.status)}</summary>
+    <summary><span class="pd-main"><span class="pd-name">${esc(p.name || (p.emails && p.emails[0]) || "Unnamed")}</span><small>${esc(isMine(lead) ? "You" : (lead.name || "No contact set"))}</small></span>${pill(p.status)}</summary>
     <div class="pd-body">${facts}
       <div class="row">${chatButton(lead, /ask lead first/i.test(p.status))}<button class="btn" data-open="1">Open in register</button></div>
     </div>

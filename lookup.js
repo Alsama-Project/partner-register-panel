@@ -35,12 +35,12 @@ async function graph(path, token) {
   return r.json();
 }
 
-// The Alsama contact is a lookup to the "Alsama team" list (name, email, department).
+// The Alsama contact is a dropdown of names; their email (for Teams and "you") comes from the "Alsama team" list.
 let team = null;
 async function teamMembers(token) {
   if (team) return team;
   const rows = await fetchAll(`/sites/${CONFIG.graphSiteId}/lists/${CONFIG.teamListId}/items?$expand=fields($select=Title,StaffEmail,TeamDepartment)&$top=999`, token);
-  team = new Map(rows.map(it => [String(it.id), {
+  team = new Map(rows.map(it => [((it.fields && it.fields.Title) || "").trim().toLowerCase(), {
     name: (it.fields && it.fields.Title) || "",
     email: ((it.fields && it.fields.StaffEmail) || "").toLowerCase(),
     department: (it.fields && it.fields.TeamDepartment) || ""
@@ -59,7 +59,7 @@ async function fetchAll(url, token) {
   return out;
 }
 
-const FIELDS = "Title,ContactEmail,Organisation,DomainOrAddress,Status,LastContact,AlsamaContactLookupId";
+const FIELDS = "Title,ContactEmail,Organisation,DomainOrAddress,Status,LastContact,ContactName,ContactDept";
 
 function toRow(it) {
   const f = it.fields || {};
@@ -71,7 +71,8 @@ function toRow(it) {
     key: (f.DomainOrAddress || "").toLowerCase().trim(),
     status: f.Status || "",
     lastContact: f.LastContact || "",
-    contactId: f.AlsamaContactLookupId ? String(f.AlsamaContactLookupId) : null
+    contactName: f.ContactName || "",
+    department: f.ContactDept || ""
   };
 }
 
@@ -84,9 +85,9 @@ async function fetchRows(filter, token) {
 async function addLeads(rows, token) {
   const members = await teamMembers(token);
   rows.forEach(r => {
-    const m = r.contactId ? members.get(r.contactId) : null;
-    r.lead = m ? { name: m.name, email: m.email } : null;
-    r.department = m ? m.department : "";
+    const m = r.contactName ? members.get(r.contactName.trim().toLowerCase()) : null;
+    r.lead = r.contactName ? { name: r.contactName, email: m ? m.email : "" } : null;
+    if (!r.department && m) r.department = m.department;
   });
   return rows;
 }

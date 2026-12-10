@@ -85,8 +85,9 @@ async function fetchRows(filter, token) {
 async function addLeads(rows, token) {
   const members = await teamMembers(token);
   rows.forEach(r => {
-    const m = r.contactName ? members.get(r.contactName.trim().toLowerCase()) : null;
-    r.lead = r.contactName ? { name: r.contactName, email: m ? m.email : "" } : null;
+    const named = r.contactName && r.contactName !== CONFIG.noOwnerLabel;
+    const m = named ? members.get(r.contactName.trim().toLowerCase()) : null;
+    r.lead = named ? { name: r.contactName, email: m ? m.email : "" } : null;
     if (!r.department && m) r.department = m.department;
   });
   return rows;

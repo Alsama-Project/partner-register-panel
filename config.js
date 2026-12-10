@@ -10,6 +10,8 @@ export const CONFIG = {
   listId: "657c4df6-fe9b-46ad-a479-ff8e1b29453f",
   // "Alsama team" list: the people in the register's Alsama contact dropdown, with their department.
   teamListId: "505277fb-cae9-409a-806e-5ac6cb051873",
+  // Dropdown value for contacts nobody at Alsama owns (shown as having no contact).
+  noOwnerLabel: "No owner, check with other teams",
   registerUrl: "https://alsamango.sharepoint.com/sites/AlsamaProject/Lists/Partner%20register/AllItems.aspx",
 
   // Anything at this domain is internal and ignored.

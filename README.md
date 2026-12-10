@@ -51,6 +51,22 @@ Only an admin deployment makes the bar appear on its own for everyone. One perso
 - `logAddress`: the address the **Add BCC** button adds. Empty = the sender's own address (how the demo BCC flow works). Set it to `partners@alsamaproject.com` once that shared mailbox exists and the BCC flow watches it.
 - `listId`, `graphSiteId`, `registerUrl`: change these if the register moves out of the Alsama Project team site.
 
+## When a colleague joins or leaves
+
+The register's **Alsama contact** column is a dropdown, and **Department** is worked out from it.
+When someone joins, leaves or changes department, update three places
+(Alsama Project site, Site contents):
+
+1. **Alsama team** list: add, edit or delete their row (Name, Email, Department).
+   The Name must be spelled exactly as in the dropdown.
+2. **Partner register** list: Alsama contact column, then Column settings, then Edit:
+   add or remove the name in the choices.
+3. Same list: Department column, then Column settings, then Edit: in the formula, add the name
+   between two `|` in their department's group, for example `|Rosie Bradstock|New Person|`.
+
+The BCC and Imports flows find the sender in the Alsama team list by email and set
+the Alsama contact to their Name. Someone who isn't in that list is logged with no contact.
+
 ## Where it works
 
 - Outlook on the web, new Outlook for Windows, Outlook for Mac: panel and automatic bar with the lookup.

@@ -10,7 +10,6 @@ const GRAPH = "https://graph.microsoft.com/v1.0";
 const SCOPES = ["Sites.Read.All"];
 let pca = null;
 let cache = { at: 0, rows: null };
-const leadCache = new Map();
 
 async function getToken(interactive) {
   if (!pca) {
@@ -36,21 +35,31 @@ async function graph(path, token) {
   return r.json();
 }
 
-// Person columns come back as a number; the name and email live in the site's user list.
-async function leadFor(lookupId, token) {
-  if (!lookupId) return null;
-  if (leadCache.has(lookupId)) return leadCache.get(lookupId);
-  let lead = null;
-  try {
-    const u = await graph(`/sites/${CONFIG.graphSiteId}/lists/${encodeURIComponent("User Information List")}/items/${lookupId}?$expand=fields($select=Title,EMail)`, token);
-    lead = { name: (u.fields && u.fields.Title) || "", email: (u.fields && u.fields.EMail) || "" };
-    if ((CONFIG.sharedAccounts || []).includes(lead.email.toLowerCase())) lead = null;
-  } catch (e) { lead = null; }
-  leadCache.set(lookupId, lead);
-  return lead;
+// The Alsama contact is a lookup to the "Alsama team" list (name, email, department).
+let team = null;
+async function teamMembers(token) {
+  if (team) return team;
+  const rows = await fetchAll(`/sites/${CONFIG.graphSiteId}/lists/${CONFIG.teamListId}/items?$expand=fields($select=Title,StaffEmail,TeamDepartment)&$top=999`, token);
+  team = new Map(rows.map(it => [String(it.id), {
+    name: (it.fields && it.fields.Title) || "",
+    email: ((it.fields && it.fields.StaffEmail) || "").toLowerCase(),
+    department: (it.fields && it.fields.TeamDepartment) || ""
+  }]));
+  return team;
 }
 
-const FIELDS = "Title,ContactEmail,Organisation,DomainOrAddress,Status,Department,LastContact,LeadLookupId";
+async function fetchAll(url, token) {
+  const out = [];
+  let next = url;
+  while (next) {
+    const page = await graph(next, token);
+    out.push(...(page.value || []));
+    next = page["@odata.nextLink"] || null;
+  }
+  return out;
+}
+
+const FIELDS = "Title,ContactEmail,Organisation,DomainOrAddress,Status,LastContact,AlsamaContactLookupId";
 
 function toRow(it) {
   const f = it.fields || {};
@@ -61,28 +70,24 @@ function toRow(it) {
     organisation: f.Organisation || "",
     key: (f.DomainOrAddress || "").toLowerCase().trim(),
     status: f.Status || "",
-    department: f.Department || "",
     lastContact: f.LastContact || "",
-    leadLookupId: f.LeadLookupId || null
+    contactId: f.AlsamaContactLookupId ? String(f.AlsamaContactLookupId) : null
   };
 }
 
 async function fetchRows(filter, token) {
-  const rows = [];
-  let next = `/sites/${CONFIG.graphSiteId}/lists/${CONFIG.listId}/items?$expand=fields($select=${FIELDS})&$top=999` +
+  const url = `/sites/${CONFIG.graphSiteId}/lists/${CONFIG.listId}/items?$expand=fields($select=${FIELDS})&$top=999` +
     (filter ? "&$filter=" + encodeURIComponent(filter) : "");
-  while (next) {
-    const page = await graph(next, token);
-    for (const it of page.value || []) rows.push(toRow(it));
-    next = page["@odata.nextLink"] || null;
-  }
-  return rows;
+  return (await fetchAll(url, token)).map(toRow);
 }
 
 async function addLeads(rows, token) {
-  const ids = [...new Set(rows.map(r => r.leadLookupId).filter(Boolean))];
-  await Promise.all(ids.map(id => leadFor(id, token)));
-  rows.forEach(r => { r.lead = leadCache.get(r.leadLookupId) || null; });
+  const members = await teamMembers(token);
+  rows.forEach(r => {
+    const m = r.contactId ? members.get(r.contactId) : null;
+    r.lead = m ? { name: m.name, email: m.email } : null;
+    r.department = m ? m.department : "";
+  });
   return rows;
 }
 

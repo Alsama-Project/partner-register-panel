@@ -20,9 +20,8 @@ export const CONFIG = {
   sharedAccounts: ["admin@alsamaproject.com"],
 
   // Address the "Add to BCC" button adds so the BCC flow logs the email.
-  // Empty = the sender's own address (how the demo flow works today).
-  // Later: "partners@alsamaproject.com" once IT creates the shared mailbox.
-  logAddress: "",
+  // The BCC flow runs under this shared mailbox (not anyone's personal account).
+  logAddress: "alsamaoutreach@alsamaproject.com",
 
   // Free email services: one register row per address, not per domain.
   // Same list as the BCC and Imports flows and the colleague prompt.

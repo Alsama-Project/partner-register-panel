@@ -48,7 +48,7 @@ Only an admin deployment makes the bar appear on its own for everyone. One perso
 
 ## Settings in `config.js`
 
-- `logAddress`: the address the **Add BCC** button adds. Empty = the sender's own address (how the demo BCC flow works). Set it to `partners@alsamaproject.com` once that shared mailbox exists and the BCC flow watches it.
+- `logAddress`: the address the **Add BCC** button adds: `alsamaoutreach@alsamaproject.com`. The BCC flow runs under that shared mailbox, so it keeps working when people leave.
 - `listId`, `graphSiteId`, `registerUrl`: change these if the register moves out of the Alsama Project team site.
 
 ## When a colleague joins or leaves
